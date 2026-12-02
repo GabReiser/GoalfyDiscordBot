@@ -107,6 +107,8 @@ const botSchema = goalfySchema.extend({
   SYNC_COMMENTS: z.stringbool().default(true),
   ARCHIVE_ON_DONE: z.stringbool().default(true),
   DATABASE_PATH: z.string().default('data/bot.db'),
+  /** Backup do banco (bot.db gzip + base64). Só é usado se DATABASE_PATH ainda não existir; apague depois. */
+  RESTORE_DB_BASE64: optional,
 });
 
 export type GoalfyConfig = z.infer<typeof goalfySchema>;

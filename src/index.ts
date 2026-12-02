@@ -36,10 +36,12 @@ import { logger } from './logger.js';
 import { postLifecycle, startAlerts } from './discord/alerts.js';
 import { prepareGuild } from './discord/setup.js';
 import { postUpdates } from './discord/updates.js';
+import { restoreDatabase } from './restore.js';
 import { Store } from './store.js';
 import { startWebhookServer } from './webhook.js';
 
 const config = loadBotConfig();
+restoreDatabase(config.DATABASE_PATH, config.RESTORE_DB_BASE64);
 
 const client = new Client({
   intents: [
