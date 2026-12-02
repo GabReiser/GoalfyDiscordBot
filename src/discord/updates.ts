@@ -64,7 +64,21 @@ async function postTo(ctx: BotContext, id: string, entries: ChangelogEntry[], he
   logger.info(`${entries.length} novidade(s) anunciada(s) no canal ${id}`);
 }
 
+/**
+ * Banco novo (instalação nova ou banco perdido): marca tudo como já anunciado, sem postar.
+ * Sem isso, subir com banco vazio repostaria o histórico inteiro de novidades nos canais.
+ */
+export function seedIfFreshDatabase(store: Store, entries: ChangelogEntry[] = CHANGELOG): boolean {
+  if (store.get(KEY) !== undefined) return false;
+  markPosted(store, entries.map((e) => e.id));
+  return true;
+}
+
 export async function postUpdates(ctx: BotContext) {
+  if (seedIfFreshDatabase(ctx.store)) {
+    logger.warn('Banco sem registro de novidades (banco novo?): marquei as existentes como já anunciadas, sem postar.');
+    return;
+  }
   const byChannel = new Map<string, { entries: ChangelogEntry[]; devs: boolean }>();
   for (const entry of pendingEntries(ctx.store)) {
     const id = updatesChannelFor(ctx.config, entry);

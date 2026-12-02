@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { restoreDatabase } from '../src/restore.js';
+import { restoreDatabase, restoreValueFromEnv } from '../src/restore.js';
 import { Store } from '../src/store.js';
 
 describe('restaurar banco', () => {
@@ -29,5 +29,19 @@ describe('restaurar banco', () => {
 
   it('recusa conteúdo que não é SQLite', () => {
     assert.throws(() => restoreDatabase(join(dir, 'x.db'), gzipSync(Buffer.from('não é banco')).toString('base64')), /SQLite/);
+  });
+});
+
+describe('backup dividido em partes no ambiente', () => {
+  it('junta RESTORE_DB_BASE64, _2, _3… na ordem numérica, ignorando espaços', () => {
+    const env = { RESTORE_DB_BASE64: 'AA AA', RESTORE_DB_BASE64_10: 'ZZ', RESTORE_DB_BASE64_3: 'CC', RESTORE_DB_BASE64_2: 'BB\n', OUTRA: 'x' };
+    assert.equal(restoreValueFromEnv(env), 'AAAABBCCZZ');
+    assert.equal(restoreValueFromEnv({}), undefined);
+  });
+
+  it('parte faltando: erro claro em vez de banco corrompido', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'restore-'));
+    const full = gzipSync(Buffer.from('SQLite format 3\0'.padEnd(5000, 'x'))).toString('base64');
+    assert.throws(() => restoreDatabase(join(dir, 'z.db'), full.slice(0, Math.floor(full.length / 2))), /incompleta|SQLite/);
   });
 });

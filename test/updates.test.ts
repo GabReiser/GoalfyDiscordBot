@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CHANGELOG } from '../src/changelog.js';
-import { markPosted, pendingEntries, updateEmbed, updatesChannelFor } from '../src/discord/updates.js';
+import { markPosted, pendingEntries, seedIfFreshDatabase, updateEmbed, updatesChannelFor } from '../src/discord/updates.js';
 import { Store } from '../src/store.js';
 
 const entries = [
@@ -39,5 +39,15 @@ describe('novidades', () => {
       const json = updateEmbed(e).toJSON();
       assert.ok(json.title!.length <= 256 && json.description!.length <= 4096, e.id);
     }
+  });
+});
+
+describe('banco novo não reposta o histórico', () => {
+  it('primeira vez: marca tudo como anunciado sem postar; depois segue normal', () => {
+    const store = new Store(':memory:');
+    assert.equal(seedIfFreshDatabase(store, entries), true);
+    assert.deepEqual(pendingEntries(store, entries), []);
+    assert.equal(seedIfFreshDatabase(store, [{ id: 'novo', title: 'N', body: [] }, ...entries]), false);
+    assert.deepEqual(pendingEntries(store, [{ id: 'novo', title: 'N', body: [] }, ...entries]).map((e) => e.id), ['novo']);
   });
 });
